@@ -18,10 +18,12 @@ class GsiReadinessSignalLambda(Construct):
         self, scope: Construct, id: str,
         *,
         common_resources,
+        prefix: str | None = None,
     ) -> None:
         super().__init__(scope, id)
 
-        prefix = getattr(common_resources, "prefix", "") or ""
+        if prefix is None:
+            prefix = getattr(common_resources, "prefix", "") or ""
         self.function = create_lambda_function(
             self, "gsi_readiness_signal", common_resources,
             timeout=Duration.seconds(30),
