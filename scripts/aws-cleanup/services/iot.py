@@ -22,7 +22,6 @@ from botocore.exceptions import ClientError
 
 from .base import ServiceCleanup
 
-
 # AWS-owned IoT domain configurations are named with this prefix.
 _AWS_OWNED_IOT_DOMAIN_CONFIG_PREFIX = 'iot:'
 

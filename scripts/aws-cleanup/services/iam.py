@@ -34,7 +34,6 @@ from botocore.exceptions import ClientError
 
 from .base import ServiceCleanup
 
-
 _PROTECTED_ROLE_PATH_PREFIXES = (
     '/aws-service-role/',
     '/aws-reserved/',

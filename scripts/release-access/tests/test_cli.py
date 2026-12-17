@@ -8,10 +8,8 @@ import boto3
 import pytest
 from click.testing import CliRunner
 from moto import mock_aws
-
 from release_access.bootstrap import ensure_table
 from release_access.cli import main
-
 
 TABLE = "release-access-grants"
 

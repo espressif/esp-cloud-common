@@ -7,7 +7,6 @@
 import boto3
 import pytest
 from moto import mock_aws
-
 from release_access.bootstrap import ensure_table
 from release_access.registry import (
     Grant,
@@ -17,7 +16,6 @@ from release_access.registry import (
     list_grants,
     upsert_grant,
 )
-
 
 TABLE = "release-access-grants"
 
@@ -144,7 +142,6 @@ def test_list_grants_paginates_query_for_project_filter(monkeypatch):
 
     # Patch the table's query to force a page size of 2 so pagination must run.
     from release_access import registry
-    real_resource = boto3.Session.resource
 
     class _PaginatedTable:
         def __init__(self, inner):

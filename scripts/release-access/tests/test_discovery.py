@@ -5,9 +5,7 @@
 """Tests for discovery.py — bucket lookup via Resource Groups Tagging API."""
 
 import boto3
-import pytest
 from moto import mock_aws
-
 from release_access.discovery import find_release_buckets
 
 

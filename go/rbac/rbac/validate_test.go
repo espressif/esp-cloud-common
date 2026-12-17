@@ -5,12 +5,14 @@
 package rbac_test
 
 import (
+	"errors"
+	"log"
+	"testing"
+
 	"github.com/espressif/esp-cloud-common/go/rbac/constants"
 	"github.com/espressif/esp-cloud-common/go/rbac/pkg/logger"
 	"github.com/espressif/esp-cloud-common/go/rbac/pkg/testutils"
 	"github.com/espressif/esp-cloud-common/go/rbac/rbac"
-	"log"
-	"testing"
 
 	"github.com/franela/goblin"
 )
@@ -53,7 +55,8 @@ func TestValidatePolicy(t *testing.T) {
 				g.It(testCase.Description+" - Output Validation", func() {
 					g.Assert(res == nil).Eql(testCase.Output.Valid)
 					if testCase.Output.ErrCode != constants.EMPTY_STRING {
-						nRes := res.(rbac.RBACError)
+						var nRes rbac.RBACError
+						g.Assert(errors.As(res, &nRes)).IsTrue()
 						g.Assert(nRes.Code()).Eql(testCase.Output.ErrCode)
 					}
 				})

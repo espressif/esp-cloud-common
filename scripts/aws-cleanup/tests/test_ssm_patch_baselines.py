@@ -11,9 +11,8 @@ alongside the caller's own baselines. The cleanup logic must filter to
 """
 
 from io import StringIO
-from rich.console import Console
 
-from services.base import _DryRunClient
+from rich.console import Console
 from services.ssm import SSMCleanup
 
 
@@ -24,8 +23,7 @@ class _FakePaginator:
 
     def paginate(self, **kwargs):
         self.last_kwargs = kwargs
-        for page in self.pages:
-            yield page
+        yield from self.pages
 
 
 class _FakeSSMClient:

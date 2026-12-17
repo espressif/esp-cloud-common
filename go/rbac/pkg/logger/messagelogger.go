@@ -5,14 +5,15 @@
 package logger
 
 import (
-	"github.com/espressif/esp-cloud-common/go/rbac/constants"
-	"github.com/espressif/esp-cloud-common/go/rbac/pkg/espenv"
 	"fmt"
 	"os"
 	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/espressif/esp-cloud-common/go/rbac/constants"
+	"github.com/espressif/esp-cloud-common/go/rbac/pkg/espenv"
 
 	log "github.com/sirupsen/logrus"
 	easy "github.com/t-tomalak/logrus-easy-formatter"

@@ -16,7 +16,6 @@ The CLI must build successfully with all per-service options grafted on.
 """
 
 import pytest
-
 from services import REGISTRY, REGISTRY_BY_NAME, supported_services
 from services.base import ServiceCleanup
 

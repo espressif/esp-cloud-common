@@ -95,7 +95,7 @@ type ExecutionSummary struct {
 // ListExecutions returns recent executions for a state machine, newest-first,
 // up to maxItems. Errors are wrapped with %w so callers can classify them.
 func ListExecutions(ctx context.Context, stateMachineArn string, maxItems int) ([]ExecutionSummary, error) {
-	limit := int32(maxItems)
+	limit := int32(maxItems) //nolint:gosec // G115: Step Functions rejects a page size above 1000.
 	out, err := GetClient().ListExecutions(ctx, &awssdk.ListExecutionsInput{
 		StateMachineArn: aws.String(stateMachineArn),
 		MaxResults:      limit,

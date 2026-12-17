@@ -42,7 +42,6 @@ from pathlib import Path
 import boto3
 import pytest
 
-
 REGION = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
 
 THIS_DIR = Path(__file__).resolve().parent

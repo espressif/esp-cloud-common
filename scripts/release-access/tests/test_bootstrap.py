@@ -6,7 +6,6 @@
 
 import boto3
 from moto import mock_aws
-
 from release_access.bootstrap import ensure_table
 
 

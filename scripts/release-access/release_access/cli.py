@@ -28,7 +28,6 @@ from release_access.registry import (
     upsert_grant,
 )
 
-
 TABLE_NAME = os.environ.get("RELEASE_ACCESS_TABLE", "release-access-grants")
 ACCOUNT_ID_RE = re.compile(r"^\d{12}$")
 
@@ -194,7 +193,7 @@ def _grant_one(ctx, session, project, account_id, role, friendly_name,
     try:
         upsert_grant(session, TABLE_NAME, g, allow_role_change=update_role)
     except RoleConflict as e:
-        raise click.ClickException(str(e))
+        raise click.ClickException(str(e)) from e
     console.print(f"[green]✓[/green] recorded grant for {account_id} "
                   f"({friendly_name}) on {project}")
 

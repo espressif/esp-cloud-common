@@ -7,7 +7,7 @@ orchestrator. Drop-in for ``aws_cdk.aws_dynamodb.Table`` plus a
 ``common_resources`` argument carrying the orchestrator's ARNs.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from aws_cdk import (
     CustomResource,
@@ -16,9 +16,8 @@ from aws_cdk import (
     aws_dynamodb as dynamodb,
     aws_iam as iam,
 )
-from constructs import Construct
-
 from common import stable_logical_id
+from constructs import Construct
 
 # Tag applied to every ManagedTable. The orchestrator's worker IAM scopes
 # its DescribeTable/UpdateTable permissions to tables carrying this tag,
@@ -126,9 +125,9 @@ class ManagedTable(dynamodb.Table):
         *,
         index_name: str,
         partition_key: dynamodb.Attribute,
-        sort_key: Optional[dynamodb.Attribute] = None,
+        sort_key: dynamodb.Attribute | None = None,
         projection_type: dynamodb.ProjectionType = dynamodb.ProjectionType.ALL,
-        non_key_attributes: Optional[list[str]] = None,
+        non_key_attributes: list[str] | None = None,
         delete_index: bool = True,
         **_: Any,
     ) -> None:
@@ -180,9 +179,9 @@ def _build_gsi_update(
     *,
     index_name: str,
     partition_key: dynamodb.Attribute,
-    sort_key: Optional[dynamodb.Attribute],
+    sort_key: dynamodb.Attribute | None,
     projection_type: dynamodb.ProjectionType,
-    non_key_attributes: Optional[list[str]],
+    non_key_attributes: list[str] | None,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """Build a single GSI Create payload for an AWS UpdateTable request.
 

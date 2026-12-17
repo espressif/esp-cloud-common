@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any, Optional
+from typing import Any
 
 PREFIXES_BY_ROLE: dict[str, tuple[str, ...]] = {
     "customer": ("releases/",),
@@ -69,7 +69,7 @@ def _all_account_sids(account_id: str) -> set[str]:
 
 
 def merge_grant(
-    policy: Optional[dict[str, Any]],
+    policy: dict[str, Any] | None,
     bucket: str,
     account_id: str,
     role: str,
@@ -95,9 +95,9 @@ def merge_grant(
 
 
 def remove_grant(
-    policy: Optional[dict[str, Any]],
+    policy: dict[str, Any] | None,
     account_id: str,
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Strip every Sid this tool created for ``account_id``.
 
     Returns ``None`` if the policy ends up with zero statements (caller should

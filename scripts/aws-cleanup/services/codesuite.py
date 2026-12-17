@@ -41,12 +41,6 @@ class CodeSuiteCleanup(ServiceCleanup):
             names = []
             for page in self.client.get_paginator('list_projects').paginate():
                 names.extend(page.get('projects', []))
-            for i in range(0, len(names), 100):
-                batch = names[i:i + 100]
-                try:
-                    self.client.batch_delete_builds  # ensure attr exists; we use individual deletes for projects
-                except AttributeError:
-                    pass
             for name in names:
                 try:
                     self.client.delete_project(name=name)

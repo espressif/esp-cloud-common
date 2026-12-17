@@ -55,9 +55,9 @@ from aws_cdk import (
     aws_stepfunctions_tasks as tasks,
     custom_resources as cr,
 )
+from common import stable_logical_id
 from constructs import Construct
 
-from common import stable_logical_id
 from .lambdas.gsi_readiness_check.stack import GsiReadinessCheckLambda
 from .lambdas.gsi_readiness_signal.stack import GsiReadinessSignalLambda
 from .managed_table import ManagedTable

@@ -11,7 +11,6 @@ time). Consumers that need additional product-specific IAM (user pool,
 JWKS, etc.) can attach it to ``function.role`` after construction.
 """
 
-import os
 from pathlib import Path
 
 from aws_cdk import (

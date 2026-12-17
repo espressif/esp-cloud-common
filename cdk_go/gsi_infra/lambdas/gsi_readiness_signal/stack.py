@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from aws_cdk import Duration
-from constructs import Construct
-
 from common import create_lambda_function
+from constructs import Construct
 
 
 class GsiReadinessSignalLambda(Construct):
