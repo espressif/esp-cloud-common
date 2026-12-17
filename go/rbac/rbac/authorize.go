@@ -105,12 +105,12 @@ func (per EntityPermissions) GetAuthorized(action string) (out GetAuthorizedOutp
 	return out
 }
 
-func (ep *EntityPermissions) SetAllow(action, resource string) {
-	if *ep == nil {
-		*ep = make(EntityPermissions)
+func (per *EntityPermissions) SetAllow(action, resource string) {
+	if *per == nil {
+		*per = make(EntityPermissions)
 	}
-	if (*ep)[action] == nil {
-		(*ep)[action] = make(map[string]Permission)
+	if (*per)[action] == nil {
+		(*per)[action] = make(map[string]Permission)
 	}
-	(*ep)[action][resource] = Permission{true}
+	(*per)[action][resource] = Permission{true}
 }

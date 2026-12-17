@@ -30,7 +30,6 @@ from aws_cdk import (
     aws_dynamodb as dynamodb,
 )
 from constructs import Construct
-
 from gsi_infra import GsiInfraCore, GsiReadinessGate, ManagedTable
 
 EXAMPLE_TABLE_NAME = "gsi_infra_itest"

@@ -6,23 +6,24 @@ package testutils
 
 import (
 	"encoding/json"
-	"github.com/espressif/esp-cloud-common/go/rbac/constants"
-	"github.com/espressif/esp-cloud-common/go/rbac/pkg/logger"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/espressif/esp-cloud-common/go/rbac/constants"
+	"github.com/espressif/esp-cloud-common/go/rbac/pkg/logger"
 )
 
 func ReadJsonFile(fileName string, out interface{}) error {
 	content, err := os.ReadFile(GetTCFilePath(fileName))
 	if err != nil {
-		return fmt.Errorf("Error when opening file: %v", err)
+		return fmt.Errorf("error when opening file: %w", err)
 	}
 
 	// Now let's un-marshall the data into `payload`
 	err = json.Unmarshal(content, out)
 	if err != nil {
-		return fmt.Errorf("Error during Unmarshal: %v", err)
+		return fmt.Errorf("error during unmarshal: %w", err)
 	}
 	return nil
 }

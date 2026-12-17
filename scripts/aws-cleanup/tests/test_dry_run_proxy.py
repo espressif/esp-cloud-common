@@ -19,11 +19,10 @@ Run: ``python3 -m pytest tests/`` from ``scripts/aws-cleanup/``.
 """
 
 from io import StringIO
+
 import pytest
 from rich.console import Console
-
-from services.base import _DryRunClient, _NoopWaiter, _READ_ONLY_PREFIXES
-
+from services.base import _READ_ONLY_PREFIXES, _DryRunClient, _NoopWaiter
 
 # --- Read-prefix allowlist coverage --------------------------------------
 
@@ -297,7 +296,7 @@ def test_unknown_attribute_returns_intercepting_stub(proxy):
     p, real = proxy
     def _explode(self, **kw):
         raise AssertionError('completely unknown verb leaked')
-    setattr(type(real), 'totally_made_up_verb', _explode)
+    type(real).totally_made_up_verb = _explode
     try:
         assert p.totally_made_up_verb(x=1) == {}
     finally:

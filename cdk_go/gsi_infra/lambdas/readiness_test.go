@@ -10,7 +10,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -45,12 +44,11 @@ var _ = Describe("ReadinessCheck", func() {
 		sfnMock = ccsfn.NewMock()
 		origSfn = ccsfn.GetClient()
 		ccsfn.SetClient(sfnMock)
-		os.Setenv("GSI_ORCHESTRATOR_STATE_MACHINE_ARN", "arn:sm:orch")
+		GinkgoT().Setenv("GSI_ORCHESTRATOR_STATE_MACHINE_ARN", "arn:sm:orch")
 	})
 	AfterEach(func() {
 		cc_ddb.SetClient(origCli)
 		ccsfn.SetClient(origSfn)
-		os.Unsetenv("GSI_ORCHESTRATOR_STATE_MACHINE_ARN")
 	})
 
 	check := func(expected map[string][]string) json.RawMessage {
@@ -217,7 +215,7 @@ var _ = Describe("ReadinessSignal", func() {
 			captured = r
 			b, _ := io.ReadAll(r.Body)
 			capturedBody = string(b)
-			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(""))}, nil
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}, nil
 		})}
 
 		out, err := ReadinessSignal(context.Background(),
@@ -236,7 +234,7 @@ var _ = Describe("ReadinessSignal", func() {
 		signalHTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 			b, _ := io.ReadAll(r.Body)
 			capturedBody = string(b)
-			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(""))}, nil
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}, nil
 		})}
 		_, err := ReadinessSignal(context.Background(), signalReq("https://h/x?a=b", "FAILURE"))
 		Expect(err).NotTo(HaveOccurred())
@@ -250,7 +248,7 @@ var _ = Describe("ReadinessSignal", func() {
 
 	It("errors on a non-2xx response", func() {
 		signalHTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-			return &http.Response{StatusCode: 403, Body: io.NopCloser(strings.NewReader("SignatureDoesNotMatch"))}, nil
+			return &http.Response{StatusCode: http.StatusForbidden, Body: io.NopCloser(strings.NewReader("SignatureDoesNotMatch"))}, nil
 		})}
 		_, err := ReadinessSignal(context.Background(), signalReq("https://h/x?a=b", "SUCCESS"))
 		Expect(err).To(HaveOccurred())

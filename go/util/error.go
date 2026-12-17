@@ -40,13 +40,13 @@ func ErrorWithStack(err error) string {
 
 func errorChainToString(file string, line int, err error) string {
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("----\n[Error][%s:%d]\n", file, line))
+	fmt.Fprintf(&sb, "----\n[Error][%s:%d]\n", file, line)
 	for err != nil {
-		switch e := err.(type) {
+		switch e := err.(type) { //nolint:errorlint // The loop visits every link; errors.As would look past this one and repeat a later frame.
 		case *CustomError:
-			sb.WriteString(fmt.Sprintf("  %s:%d: %s\n", e.File, e.Line, e.Message))
+			fmt.Fprintf(&sb, "  %s:%d: %s\n", e.File, e.Line, e.Message)
 		default:
-			sb.WriteString(fmt.Sprintf("  %v\n", err))
+			fmt.Fprintf(&sb, "  %v\n", err)
 		}
 		err = errors.Unwrap(err)
 	}
@@ -59,7 +59,7 @@ func errorChainToString(file string, line int, err error) string {
 func CustomErrorMarshaler(err error) interface{} {
 	var frames []map[string]interface{}
 	for err != nil {
-		if cerr, ok := err.(*CustomError); ok {
+		if cerr, ok := err.(*CustomError); ok { //nolint:errorlint // As in errorChainToString.
 			frames = append(frames, map[string]interface{}{
 				"file":    cerr.File,
 				"line":    cerr.Line,

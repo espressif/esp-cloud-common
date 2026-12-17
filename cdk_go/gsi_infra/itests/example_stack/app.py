@@ -16,15 +16,13 @@ Usage (typically called from the integration test):
 import sys
 from pathlib import Path
 
-
 HERE = Path(__file__).resolve().parent          # itests/example_stack/
 CDK_ROOT = HERE.parents[2]                      # esp-cloud-common/cdk_go/
 sys.path.insert(0, str(CDK_ROOT))
 sys.path.insert(0, str(HERE))
 
-import aws_cdk as cdk
-
-from stack import GsiInfraExampleStack, scenario_from_env
+import aws_cdk as cdk  # noqa: E402
+from stack import GsiInfraExampleStack, scenario_from_env  # noqa: E402
 
 app = cdk.App()
 

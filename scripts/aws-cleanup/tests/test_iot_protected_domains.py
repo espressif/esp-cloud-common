@@ -16,7 +16,6 @@ log doesn't spam errors and we don't waste API calls.
 """
 
 import pytest
-
 from services.iot import _domain_configuration_is_protected
 
 

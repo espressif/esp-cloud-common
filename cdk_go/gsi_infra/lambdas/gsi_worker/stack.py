@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from aws_cdk import Aws, Duration, aws_iam as iam
-from constructs import Construct
-
 from common import create_lambda_function
+from constructs import Construct
 
 from ...managed_table import GSI_MANAGED_BY_TAG_KEY, GSI_MANAGED_BY_TAG_VALUE
 

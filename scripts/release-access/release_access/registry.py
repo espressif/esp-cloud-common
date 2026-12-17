@@ -14,8 +14,7 @@ Attrs: role, friendly_name, granted_at, granted_by, buckets (string set).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import boto3
 from boto3.dynamodb.conditions import Key
@@ -33,7 +32,7 @@ class Grant:
     friendly_name: str
     granted_by: str
     buckets: list[str] = field(default_factory=list)
-    granted_at: Optional[str] = None
+    granted_at: str | None = None
 
 
 def _table(session: boto3.Session, table_name: str):
@@ -53,7 +52,7 @@ def _to_grant(item: dict) -> Grant:
 
 
 def get_grant(session: boto3.Session, table_name: str,
-              project: str, account_id: str) -> Optional[Grant]:
+              project: str, account_id: str) -> Grant | None:
     resp = _table(session, table_name).get_item(
         Key={"project": project, "account_id": account_id}
     )
@@ -77,7 +76,7 @@ def upsert_grant(session: boto3.Session, table_name: str, grant: Grant,
         "role": grant.role,
         "friendly_name": grant.friendly_name,
         "granted_by": grant.granted_by,
-        "granted_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "granted_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "buckets": grant.buckets,
     }
     _table(session, table_name).put_item(Item=item)
@@ -91,7 +90,7 @@ def delete_grant(session: boto3.Session, table_name: str,
 
 
 def list_grants(session: boto3.Session, table_name: str,
-                project: Optional[str]) -> list[Grant]:
+                project: str | None) -> list[Grant]:
     table = _table(session, table_name)
     if project is None:
         items: list[dict] = []

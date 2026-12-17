@@ -30,3 +30,4 @@ coverage.out
 *.pyc
 .venv/
 venv/
+cdk.out.*/

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import boto3
 
-
 PURPOSE_TAG_VALUE = "release-artifacts"
 
 

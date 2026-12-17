@@ -23,7 +23,6 @@ very hard.
 """
 
 import pytest
-
 from services.iam import _role_is_protected, _saml_provider_is_protected
 
 

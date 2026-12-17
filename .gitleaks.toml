@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2024-2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# gitleaks configuration for the `secrets` job in .gitlab-ci.yml. The default ruleset finds secrets; the rules below find values that are not secrets but tie the tree to one AWS deployment or one person, which is why they slip through.
+#
+# Scope each exemption to one rule with the [[rules]] + [[rules.allowlists]] form: gitleaks 8.28.0 silently ignores `targetRules` on a top-level [[allowlists]] and applies it to every rule. Name the file and say why the value is not a secret.
+
+[extend]
+useDefault = true
+
+# Allowlists match on the value, not the path, so adding a real id to a file that already holds a fake one still fails.
+
+[[rules]]
+id = "esp-aws-account-arn"
+description = "ARN carrying a real AWS account id"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}:'''
+
+  [[rules.allowlists]]
+  description = "Conventional fake account ids: the two AWS documentation ids, and any single digit repeated twelve times."
+  regexes = [
+    '''(123456789012|111122223333|0{12}|1{12}|2{12}|3{12}|4{12}|5{12}|6{12}|7{12}|8{12}|9{12})''',
+  ]
+
+[[rules]]
+id = "esp-aws-account-id"
+description = "Bare 12-digit AWS account id"
+regex = '''(?:account[_-]?id|:|=|/)["']?([0-9]{12})["']?(?:[^0-9]|$)'''
+
+  [[rules.allowlists]]
+  description = "Conventional fake account ids."
+  regexes = [
+    '''(123456789012|111122223333|0{12}|1{12}|2{12}|3{12}|4{12}|5{12}|6{12}|7{12}|8{12}|9{12})''',
+  ]
+
+[[rules]]
+id = "esp-api-gateway-host"
+description = "API Gateway host of a specific deployment"
+regex = '''[a-z0-9]{8,}\.execute-api\.[a-z0-9-]+\.amazonaws\.com'''
+
+[[rules]]
+id = "esp-iot-endpoint"
+description = "IoT data endpoint of a specific deployment"
+regex = '''[a-z0-9]+(?:-ats)?\.iot\.[a-z0-9-]+\.amazonaws\.com'''
+
+[[rules]]
+id = "esp-cognito-pool-id"
+description = "Cognito user pool id of a specific deployment"
+regex = '''\b[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]{9}\b'''
+
+[[rules]]
+id = "esp-personal-email"
+description = "Real address; fixtures and docs use example.com"
+regex = '''[A-Za-z0-9._%+-]+@espressif\.com'''

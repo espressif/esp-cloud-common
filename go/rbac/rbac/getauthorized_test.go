@@ -5,11 +5,12 @@
 package rbac_test
 
 import (
-	"github.com/espressif/esp-cloud-common/go/rbac/pkg/testutils"
-	"github.com/espressif/esp-cloud-common/go/rbac/rbac"
 	"fmt"
 	"log"
 	"testing"
+
+	"github.com/espressif/esp-cloud-common/go/rbac/pkg/testutils"
+	"github.com/espressif/esp-cloud-common/go/rbac/rbac"
 
 	"github.com/franela/goblin"
 	"github.com/maxatome/go-testdeep/td"

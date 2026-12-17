@@ -5,11 +5,12 @@
 package rbac_test
 
 import (
-	"github.com/espressif/esp-cloud-common/go/rbac/pkg/testutils"
-	"github.com/espressif/esp-cloud-common/go/rbac/rbac"
 	"fmt"
 	"log"
 	"testing"
+
+	"github.com/espressif/esp-cloud-common/go/rbac/pkg/testutils"
+	"github.com/espressif/esp-cloud-common/go/rbac/rbac"
 
 	"github.com/franela/goblin"
 )
@@ -63,7 +64,7 @@ func TestEntitySetAllow(t *testing.T) {
 
 	testIn.SetAllow("batch:get", "*")
 
-	testMatch := rbac.EntityPermissions{"batch:get": map[string]rbac.Permission{"*": rbac.Permission{true}}}
+	testMatch := rbac.EntityPermissions{"batch:get": map[string]rbac.Permission{"*": {true}}}
 
 	g.Describe("Test EntityPermissions for allow", func() {
 		g.It("Output Validation", func() {

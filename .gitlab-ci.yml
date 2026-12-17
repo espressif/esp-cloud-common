@@ -6,6 +6,7 @@ workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH =~ /^refs\//'
       when: never
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: "$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS"
       when: never
@@ -13,29 +14,146 @@ workflow:
 
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
+  # PyPI can stall past pip's 15 s default on this runner, and pip does not retry a response that stalls midway: it reports the package as having no versions.
+  PIP_DEFAULT_TIMEOUT: "60"
 
 default:
   image: ${CI_DOCKER_IMAGE_PATH_RAINMAKER_NEO}/rmng:go1.26.12_node24
   tags:
     - rmng
+  # A newer push to the same MR cancels the superseded jobs, freeing the shared runner.
+  interruptible: true
+  # A job cancelled mid-fetch leaves ref .lock files in the runner's cached clone, and the next fetch that prunes that ref fails.
+  hooks:
+    pre_get_sources_script:
+      - find "$CI_PROJECT_DIR/.git" -name '*.lock' -type f -exec rm -f {} + 2>/dev/null || true
+
+# .gitlab-ci.yml is listed so that an edit to a job, or an image bump, runs the jobs it affects.
+.go_changes: &go_changes
+  - "**/*.go"
+  - go.mod
+  - go.sum
+  - Makefile
+  - .gitlab-ci.yml
 
 stages:
+  - lint
   - unittest
   - security
 
-unittest:
-  stage: unittest
+secrets:
+  stage: lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - gitleaks dir . --no-banner --redact
+
+# Blocks on the Ruff rules gated in ruff.toml.
+py_lint:
+  stage: lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - "**/*.py"
+        - ruff.toml
+        - .gitlab-ci.yml
+  script:
+    - ruff check .
+
+# Blocks on the golangci-lint checks gated in .golangci.yml. Consumers exclude this repo from their own Go lint, so this is the only place its Go code is linted.
+golangci_lint:
+  stage: lint
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - "**/*.go"
         - go.mod
         - go.sum
+        - .golangci.yml
+        - .gitlab-ci.yml
+  script:
+    - golangci-lint run ./cdk_go/... ./go/...
+
+# init fetches the provider schema that validate checks the module against; neither needs AWS credentials.
+terraform_validate:
+  stage: lint
+  image:
+    name: hashicorp/terraform:1.17.3
+    entrypoint: [""]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - terraform/**/*
+        - .gitlab-ci.yml
+  script:
+    - terraform fmt -check -diff -recursive terraform
+    - for m in terraform/modules/*/; do echo "$m"; (cd "$m" && terraform init -backend=false -input=false && terraform validate) || exit 1; done
+
+# Runs on every MR, not only when a requirements file changes: a new advisory against an existing pin fails the gate without any change here. The schedule covers weeks with no MR.
+pip_audit:
+  stage: lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "schedule"'
+  script:
+    # One run over all three files looks each shared package up once. --timeout is for pip-audit's own PyPI lookups, which PIP_DEFAULT_TIMEOUT does not reach.
+    - pip-audit --timeout 60 -r cdk_go/gsi_infra/requirements.txt -r scripts/aws-cleanup/requirements-dev.txt -r scripts/release-access/requirements-dev.txt
+  # A lookup that still times out exits like a finding does; a real finding fails again.
+  retry: 1
+
+# SPDX licence header gate, scoped to the files the MR adds. CI_MERGE_REQUEST_DIFF_BASE_SHA is the merge-base the MR diff is computed against.
+license_headers:
+  stage: lint
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - python3 scripts/check_license_headers.py --added-since "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+
+# A Co-authored-by trailer anywhere in the MR's commits fails the pipeline. Same range as license_headers.
+commit_messages:
+  stage: lint
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - python3 scripts/check_commit_messages.py --since "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+
+# Synthesizes the example stack, which exercises the shared constructs, and fails on any resource left on its CDK path-derived logical ID. Pre-existing misses are baselined in cdk_go/logical_id_baseline.json; anything new fails.
+cdk_synth:
+  stage: lint
+  variables:
+    # Running the app directly, unlike the CDK CLI, does not stamp resources with their construct path, and check_logical_ids.py needs it.
+    CDK_CONTEXT_JSON: '{"aws:cdk:enable-path-metadata": true}'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - "**/*.py"
+        - "cdk_go/**/*"
+        - go.mod
+        - go.sum
         - Makefile
-  before_script:
-    - go install github.com/onsi/ginkgo/v2/ginkgo@latest
-    - go install github.com/onsi/gomega/...@latest
-    - go install github.com/boumenot/gocover-cobertura@latest
+        - .gitlab-ci.yml
+  script:
+    - make go_build
+    - CDK_OUTDIR=cdk.out.example python3 cdk_go/gsi_infra/itests/example_stack/app.py
+    - python3 scripts/check_logical_ids.py
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - cdk.out.example/*.json
+
+unittest:
+  stage: unittest
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: *go_changes
+  # ginkgo and gocover-cobertura come from the image, where ginkgo is pinned to the version in go.mod; a newer CLI than the library it drives fails confusingly.
   script:
     - make test
     - gocover-cobertura < coverage.out > coverage.xml
@@ -51,18 +169,75 @@ unittest:
       - coverage.out
       - build/tests/
 
-# -------------------------
-# Vulnerability scanning (govulncheck) — blocking gate
-# -------------------------
-go_vulncheck:
-  stage: security
-  image: golang:1.26.12
+# The scripts' own tests, against mocked AWS. Each tool imports its package from its own directory, so each suite runs from there.
+py_unittest:
+  stage: unittest
+  needs: []
+  variables:
+    # moto and what it needs beyond the image, dependencies first. requirements-dev.txt asks for moto's extras, which the tests do not use and which pull in cfn-lint and its multi-megabyte PyPI index pages. Exact versions, because pip treats a stalled page as "no versions" and then backtracks through every older moto.
+    MOTO_PACKAGES: xmltodict==1.1.1 py-partiql-parser==0.6.3 werkzeug==3.1.9 responses==0.26.3 moto==5.2.7
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - scripts/**/*
+        - .gitlab-ci.yml
+  script:
+    # Everything this suite needs is in the image.
+    - (cd scripts/aws-cleanup && python3 -m pytest -q)
+    # One package at a time, so a stall costs a retry of that package only.
+    - |
+      for p in $MOTO_PACKAGES; do
+        for try in 1 2 3 4 5; do
+          pip3 install "$p" && continue 2
+          echo "$p: attempt $try failed"
+        done
+        echo "Could not install $p from PyPI"
+        exit 1
+      done
+    - (cd scripts/release-access && python3 -m pytest -q)
+
+# Puts this MR's commit in place of the submodule in a consumer's main, then compiles that consumer with its tests, runs the tests of the packages importing this module, and synthesizes the stacks built on gsi_infra.
+# A warning, not a gate: a deliberate breaking change is allowed under a new tag, and the consumer's main can be broken on its own. Cloned from the public mirror, so no job-token access is needed.
+consumer_check:
+  stage: unittest
+  needs: []
+  allow_failure: true
+  variables:
+    CONSUMER_REPO: https://github.com/espressif/esp-rainmaker-neo.git
+    CONSUMER_DIR: /tmp/consumer
+    CDK_PUBLISH: "true"
+    DASHBOARD_SKIP: "1"
+    AWS_REGION: ap-south-1
+    CDK_DEFAULT_REGION: ap-south-1
+    RMNG_REGION: ap-south-1
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - "**/*.go"
+        - "cdk_go/**/*"
         - go.mod
         - go.sum
-        - Makefile
+        - .gitlab-ci.yml
+  script:
+    - git clone -q --depth 1 "$CONSUMER_REPO" "$CONSUMER_DIR"
+    - cd "$CONSUMER_DIR" && git log -1 --format='consumer at %h %cI %s'
+    - rmdir src/esp-cloud-common && cp -R "$CI_PROJECT_DIR" src/esp-cloud-common
+    - go vet ./src/... ./test/...
+    - go test $(go list -f '{{.ImportPath}} {{.Imports}} {{.TestImports}} {{.XTestImports}}' ./src/... | grep esp-cloud-common/ | cut -d' ' -f1)
+    - pip3 install -q -r requirements.txt
+    - make go_build
+    - CDK_OUTDIR=cdk.out.rmng python3 cdk/apps/rmng.py
+    - CDK_OUTDIR=cdk.out.espuser python3 cdk/apps/espuser.py
+
+# -------------------------
+# Vulnerability scanning (govulncheck) — blocking gate. The schedule catches an advisory published while no MR is open.
+# -------------------------
+go_vulncheck:
+  stage: security
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: *go_changes
   script:
     - make vulncheck

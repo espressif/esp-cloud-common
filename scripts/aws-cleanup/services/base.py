@@ -12,7 +12,6 @@ is no per-service mocking to write.
 
 from abc import ABC, abstractmethod
 
-
 # Read-only verb prefixes. Anything not matching these is treated as
 # potentially mutating in dry-run mode and intercepted. This is an
 # allowlist — safer than enumerating destructive verbs (we got bitten

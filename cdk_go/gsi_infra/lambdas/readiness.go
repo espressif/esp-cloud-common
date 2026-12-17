@@ -262,7 +262,7 @@ func ReadinessSignal(ctx context.Context, raw json.RawMessage) (ReadinessSignalR
 	if err != nil {
 		return ReadinessSignalResponse{}, util.NewCustomError(err, "send wait-condition signal")
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	respBody, _ := io.ReadAll(resp.Body)
 
 	clog.Info().Str("status", status).Int("http_status", resp.StatusCode).Msg("wait-condition signal sent")

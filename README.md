@@ -75,7 +75,16 @@ See [`scripts/README.md`](scripts/README.md) for the full inventory.
 | `make itest` | Python integration tests under `cdk_go/**/itests/`. Requires AWS credentials and `RUN_GSI_INFRA_ITEST=true`. Depends on `go_build`. |
 | `make clean` | Removes build artifacts. |
 
-CI (`.gitlab-ci.yml`) runs `make test` and `make vulncheck` on merge requests that touch Go sources, `go.mod`, `go.sum`, or the `Makefile`.
+CI (`.gitlab-ci.yml`) runs on merge requests; most jobs run only when the files they cover change.
+
+| Job | Checks |
+|---|---|
+| `secrets`, `license_headers`, `commit_messages` | gitleaks, SPDX headers on added files, no `Co-authored-by` trailers. |
+| `golangci_lint`, `py_lint`, `terraform_validate` | Lint rules gated in `.golangci.yml` and `ruff.toml`; `terraform fmt` and `validate` on every module. |
+| `pip_audit`, `go_vulncheck` | Known vulnerabilities in the Python and Go dependencies. Also run on a pipeline schedule. |
+| `cdk_synth` | The example stack synthesizes, with stable logical IDs. |
+| `unittest`, `py_unittest` | `make test`, and the pytest suites of both tools under `scripts/`. |
+| `consumer_check` | A consumer's `main` still compiles, passes its dependent tests and synthesizes with this commit as its submodule. A warning only: a deliberate breaking change goes out under a new tag. |
 
 ## License
 

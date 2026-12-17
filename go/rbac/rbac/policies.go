@@ -5,9 +5,10 @@
 package rbac
 
 import (
+	"strings"
+
 	"github.com/espressif/esp-cloud-common/go/rbac/constants"
 	"github.com/espressif/esp-cloud-common/go/rbac/pkg/logger"
-	"strings"
 )
 
 type Policy struct {

@@ -12,7 +12,6 @@ Sweeps an account, deleting resources across many AWS services. Run with
 import boto3
 import click
 from rich.console import Console
-
 from services import REGISTRY, REGISTRY_BY_NAME, supported_services
 
 

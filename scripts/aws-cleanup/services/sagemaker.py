@@ -42,16 +42,15 @@ class SageMakerCleanup(ServiceCleanup):
         self.console.print("\n[bold green]SageMaker cleanup completed[/bold green]")
 
     def _stop_running_jobs(self):
-        for job_kind, list_method, stop_method, status_field, name_field in [
-            ('training', 'list_training_jobs', 'stop_training_job', 'TrainingJobStatus', 'TrainingJobName'),
-            ('processing', 'list_processing_jobs', 'stop_processing_job', 'ProcessingJobStatus', 'ProcessingJobName'),
-            ('transform', 'list_transform_jobs', 'stop_transform_job', 'TransformJobStatus', 'TransformJobName'),
+        for job_kind, list_method, stop_method, name_field in [
+            ('training', 'list_training_jobs', 'stop_training_job', 'TrainingJobName'),
+            ('processing', 'list_processing_jobs', 'stop_processing_job', 'ProcessingJobName'),
+            ('transform', 'list_transform_jobs', 'stop_transform_job', 'TransformJobName'),
         ]:
             self.console.print(f"\n[bold cyan]Stopping running {job_kind} jobs...[/bold cyan]")
             try:
                 paginator = self.client.get_paginator(list_method)
                 for page in paginator.paginate(StatusEquals='InProgress'):
-                    summaries_key = list_method.replace('list_', '').rstrip('s').title().replace('_', '') + 'Summaries'
                     # Awkward — boto3 capitalization differs per resource. Try sane fallbacks.
                     items = (page.get('TrainingJobSummaries')
                              or page.get('ProcessingJobSummaries')

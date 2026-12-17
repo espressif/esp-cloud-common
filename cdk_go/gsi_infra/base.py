@@ -12,13 +12,12 @@ from aws_cdk import (
     Duration,
     aws_stepfunctions as sfn,
     aws_stepfunctions_tasks as tasks,
-    custom_resources as cr,
 )
+from common import create_cr_provider, stable_logical_id
 from constructs import Construct
 
-from common import create_cr_provider, stable_logical_id
-from .lambdas.gsi_worker.stack import GsiWorkerLambda
 from .lambdas.gsi_trigger_onevent.stack import GsiTriggerOnEventLambda
+from .lambdas.gsi_worker.stack import GsiWorkerLambda
 
 STATE_MACHINE_NAME = "gsi-infra"
 

@@ -4,8 +4,6 @@
 
 """Tests for policy.py — pure bucket-policy statement logic."""
 
-import json
-import pytest
 
 from release_access.policy import (
     PREFIXES_BY_ROLE,

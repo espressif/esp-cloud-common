@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2024-2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Ruff's defaults plus bugbear, pyupgrade and isort, as in RainMaker Neo; every selected rule blocks CI. A rule joins `select` only once the tree passes it; report one that is not gated yet with `ruff check --select <rule>`.
+
+# The CI image and the CDK consumers are on 3.12.
+target-version = "py312"
+
+[lint]
+select = ["B", "E4", "E7", "E9", "F", "I", "UP"]
+
+[lint.flake8-bugbear]
+# CDK Durations are immutable, so one shared default is safe.
+extend-immutable-calls = ["aws_cdk.Duration.hours", "aws_cdk.Duration.minutes", "aws_cdk.Duration.seconds"]
+
+[lint.isort]
+combine-as-imports = true

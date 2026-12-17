@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2024-2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Every enabled linter and formatter blocks CI. A linter joins `enable` only once the tree passes it; report one that is not gated yet with `golangci-lint run --enable-only <linter> ./cdk_go/... ./go/...`. The set matches RainMaker Neo's, with fewer exemptions.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - copyloopvar
+    - durationcheck
+    - errcheck
+    - errorlint
+    - gosec
+    - govet
+    - ineffassign
+    - makezero
+    - misspell
+    - noctx
+    - staticcheck
+    - unconvert
+    - unused
+    - usestdlibvars
+    - wastedassign
+  settings:
+    staticcheck:
+      # ST1000 asks for a package comment in every package; ST1003 rejects underscores in package names, and consumers import these.
+      checks: ["all", "-ST1000", "-ST1003"]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
