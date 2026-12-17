@@ -19,10 +19,12 @@ class GsiReadinessCheckLambda(Construct):
         self, scope: Construct, id: str,
         *,
         common_resources,
+        prefix: str | None = None,
     ) -> None:
         super().__init__(scope, id)
 
-        prefix = getattr(common_resources, "prefix", "") or ""
+        if prefix is None:
+            prefix = getattr(common_resources, "prefix", "") or ""
         sm_arn = common_resources.gsi_state_machine_arn
         self.function = create_lambda_function(
             self, "gsi_readiness_check", common_resources,

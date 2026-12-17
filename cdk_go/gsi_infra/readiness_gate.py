@@ -44,6 +44,7 @@ configuration bugs caught by a test deploy before customer rollout.
 """
 
 import hashlib
+from collections.abc import Mapping, Sequence
 
 from aws_cdk import (
     Duration,
@@ -78,6 +79,11 @@ class GsiReadinessGate(Construct):
       common_resources: the orchestrator's CommonResources object — its
         ``prefix`` attribute namespaces the state machine / Lambda names so a
         fixture stack can coexist with prod.
+      name: namespaces the gate's state machine and Lambdas within the prefix,
+        for a second gate in the same deployment: "sidewalk" -> rmng-sidewalk-gsi-readiness.
+      indexes: GSIs this stack adds to tables another stack owns, as
+        {table name: [index names]}; the scan only sees this stack's ManagedTables.
+      depends_on: the constructs that create ``indexes``, so polling starts after them.
       query_interval: how often the state machine re-checks readiness.
       wait_condition_timeout: how long the WaitCondition holds the stack open
         before failing (max 12h).
@@ -91,6 +97,9 @@ class GsiReadinessGate(Construct):
         common_resources,
         query_interval: Duration = Duration.seconds(30),
         wait_condition_timeout: Duration = _WAIT_CONDITION_MAX,
+        name: str = "",
+        indexes: Mapping[str, Sequence[str]] | None = None,
+        depends_on: Sequence[Construct] = (),
     ) -> None:
         super().__init__(scope, id)
 
@@ -107,18 +116,19 @@ class GsiReadinessGate(Construct):
             c for c in Stack.of(self).node.find_all()
             if isinstance(c, ManagedTable)
         ]
-        if not tables:
+        indexes = {table: sorted(names) for table, names in (indexes or {}).items()}
+        if not tables and not indexes:
             raise ValueError(
-                "GsiReadinessGate found no ManagedTables in the enclosing Stack. "
-                "Instantiate this construct after the ManagedTables it should gate on."
+                "GsiReadinessGate found no ManagedTables in the enclosing Stack and was given no indexes. "
+                "Instantiate this construct after the ManagedTables it should gate on, or pass indexes."
             )
         # Literal names (never tokens) so the digest below is deterministic
         # across synths. t.table_name is a Ref token; t.stable_id is the literal.
-        table_names = sorted(t.stable_id for t in tables)
-        prefix = getattr(common_resources, "prefix", "") or ""
+        table_names = sorted([t.stable_id for t in tables] + list(indexes))
+        prefix = (getattr(common_resources, "prefix", "") or "") + (f"{name}-" if name else "")
 
-        check = GsiReadinessCheckLambda(self, "Check", common_resources=common_resources)
-        signal = GsiReadinessSignalLambda(self, "Signal", common_resources=common_resources)
+        check = GsiReadinessCheckLambda(self, "Check", common_resources=common_resources, prefix=prefix)
+        signal = GsiReadinessSignalLambda(self, "Signal", common_resources=common_resources, prefix=prefix)
 
         # --- Readiness state machine: Wait -> check -> Choice(ready?) loop ---
         # Shared retry policy for every task that calls a Lambda: transient
@@ -222,8 +232,8 @@ class GsiReadinessGate(Construct):
         # an unchanged GSI set reuses the already-satisfied one, so a no-op
         # redeploy completes immediately.
         gsi_set = sorted(
-            f"{t.stable_id}:{name}"
-            for t in tables for name in t.gsi_names
+            [f"{t.stable_id}:{gsi}" for t in tables for gsi in t.gsi_names]
+            + [f"{table}:{gsi}" for table, gsis in indexes.items() for gsi in gsis]
         )
         digest = hashlib.sha256("|".join([*table_names, "::", *gsi_set]).encode()).hexdigest()[:12]
 
@@ -235,6 +245,7 @@ class GsiReadinessGate(Construct):
         # fire-and-forget mode it cannot signal ready before a not-yet-created
         # GSI exists (a table with no GSIs maps to [] — only TableStatus checked).
         expected = {t.table_name: sorted(t.gsi_names) for t in tables}
+        expected.update(indexes)
         readiness_input = Stack.of(self).to_json_string({
             "expected": expected,
             "signal_url": handle.ref,
@@ -265,7 +276,7 @@ class GsiReadinessGate(Construct):
             ]),
             install_latest_aws_sdk=False,
         )
-        for t in tables:
+        for t in [*tables, *depends_on]:
             trigger.node.add_dependency(t)
 
         condition = cfn.CfnWaitCondition(
